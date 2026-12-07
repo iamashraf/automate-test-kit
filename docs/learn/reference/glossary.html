@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glossary: automate-test-kit</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<header class="course">
+<p class="kicker">automate-test-kit, reference</p>
+<nav aria-label="Course">
+<ul>
+<li><a href="../lessons/0001-how-one-test-runs.html">1. How one test runs</a></li>
+<li><a href="../lessons/0002-page-objects-and-locators.html">2. Page objects and locators</a></li>
+<li><a href="../lessons/0003-fixtures-and-parallel-safety.html">3. Fixtures and parallel safety</a></li>
+<li><a href="../lessons/0004-api-accessibility-visual.html">4. API, accessibility and visual tests</a></li>
+<li><a href="../lessons/0005-your-own-app.html">5. Point it at your own app</a></li>
+<li><a href="playwright-and-typescript.html">Playwright and TypeScript</a></li>
+<li><a href="glossary.html" aria-current="page">Glossary</a></li>
+</ul>
+</nav>
+</header>
+<h1>Glossary</h1>
+<p class="lede">Terms as this repository uses them. Lessons keep to these words.</p>
+<table>
+<tr><th>Term</th><th>Meaning here</th></tr>
+<tr><td>API</td><td>The HTTP interface of the app under test.</td></tr>
+<tr><td>Assertion</td><td>A check made with <code>expect</code>.</td></tr>
+<tr><td>Auto-waiting</td><td>An action or locator assertion waits until the element is ready.</td></tr>
+<tr><td>axe</td><td>The library that scans a page for accessibility faults.</td></tr>
+<tr><td>Baseline</td><td>The saved screenshot for one project and platform.</td></tr>
+<tr><td>CI</td><td>A server that runs the tests. Here, a manual GitHub Actions workflow.</td></tr>
+<tr><td>Component</td><td>A page object for a part that pages share.</td></tr>
+<tr><td>Fixture</td><td>A ready-made object built for one test, with optional cleanup.</td></tr>
+<tr><td>Locator</td><td>A description of how to find an element. It is resolved each time you use it.</td></tr>
+<tr><td>Page object</td><td>A class that holds what one page can do.</td></tr>
+<tr><td>Project</td><td>A named group of tests with its own settings.</td></tr>
+<tr><td>Role</td><td>What an element is, such as button or checkbox.</td></tr>
+<tr><td>Spec</td><td>A file of tests.</td></tr>
+<tr><td>Storage state</td><td>Cookies and local storage saved to a file.</td></tr>
+<tr><td>Test id</td><td>The <code>data-testid</code> attribute, set for tests to find.</td></tr>
+<tr><td>Trace</td><td>A recording of a test run that you can replay.</td></tr>
+<tr><td>WCAG</td><td>The web accessibility standard.</td></tr>
+<tr><td>Worker</td><td>A process that runs tests. Several run at once.</td></tr>
+</table>
+
+<footer>If a line of code does not match this page, the code wins.<br>
+More: <a href="https://playwright.dev/docs/intro">Playwright docs</a>, <a href="https://github.com/dequelabs/axe-core">axe-core</a>.</footer>
+</main>
+</body></html>

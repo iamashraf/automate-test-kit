@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1: How one test runs</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<header class="course">
+<p class="kicker">automate-test-kit, lesson 1 of 5</p>
+<nav aria-label="Course">
+<ul>
+<li><a href="0001-how-one-test-runs.html" aria-current="page">1. How one test runs</a></li>
+<li><a href="0002-page-objects-and-locators.html">2. Page objects and locators</a></li>
+<li><a href="0003-fixtures-and-parallel-safety.html">3. Fixtures and parallel safety</a></li>
+<li><a href="0004-api-accessibility-visual.html">4. API, accessibility and visual tests</a></li>
+<li><a href="0005-your-own-app.html">5. Point it at your own app</a></li>
+<li><a href="../reference/playwright-and-typescript.html">Playwright and TypeScript</a></li>
+<li><a href="../reference/glossary.html">Glossary</a></li>
+</ul>
+</nav>
+</header>
+<h1>How one test runs</h1>
+<p class="lede">Win for this lesson: you can name every step between <code>npm test</code> and a passing test.</p>
+
+
+<h2>Five steps lead to one test</h2>
+<p><b>Playwright</b> is a tool that drives a real browser from code. A <b>spec</b> is a file of tests.</p>
+<figure class="diagram">
+<svg viewBox="0 0 520 332" role="img" aria-labelledby="l1-title l1-desc">
+<title id="l1-title">How one browser test runs</title>
+<desc id="l1-desc">Playwright reads the config, starts the demo server, runs the setup project that logs in and saves the session, builds the fixtures the test asks for, and runs the test.</desc>
+<defs><marker id="l1-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="dg-head" d="M0 0 L8 4 L0 8 z"/></marker></defs>
+<rect class="dg-box" x="20" y="8" width="220" height="36"/><text class="dg-name" x="130" y="31" text-anchor="middle">config</text>
+<path class="dg-line" d="M130 44 V75" marker-end="url(#l1-arrow)"/>
+<text class="dg-label" x="142" y="65" text-anchor="start">local BASE_URL only</text>
+<rect class="dg-box" x="20" y="76" width="220" height="36"/><text class="dg-name" x="130" y="99" text-anchor="middle">demo server</text>
+<path class="dg-line" d="M130 112 V143" marker-end="url(#l1-arrow)"/>
+<text class="dg-label" x="142" y="133" text-anchor="start">then the setup project</text>
+<rect class="dg-box" x="20" y="144" width="220" height="36"/><text class="dg-name" x="130" y="167" text-anchor="middle">login setup</text>
+<path class="dg-line" d="M130 180 V211" marker-end="url(#l1-arrow)"/>
+<text class="dg-label" x="142" y="201" text-anchor="start">saves .auth/user.json</text>
+<rect class="dg-box" x="20" y="212" width="220" height="36"/><text class="dg-name" x="130" y="235" text-anchor="middle">fixtures</text>
+<path class="dg-line" d="M130 248 V279" marker-end="url(#l1-arrow)"/>
+<text class="dg-label" x="142" y="269" text-anchor="start">builds what the test names</text>
+<rect class="dg-key" x="20" y="280" width="220" height="36"/><text class="dg-name" x="130" y="303" text-anchor="middle">test</text>
+</svg>
+</figure>
+
+<h2>The config splits tests into projects</h2>
+<p>A <b>project</b> is a named group of tests with its own settings. Each browser project waits for <code>setup</code> and starts with the saved session.</p>
+<pre data-src="playwright.config.ts"><code>function browser(name: string, device: string) {
+  return {
+    name,
+    testDir: './tests/ui',
+    dependencies: ['setup'],
+    use: { ...devices[device], storageState: STORAGE_STATE },
+  };
+}</code></pre>
+<p class="note">Source: <a href="../../../playwright.config.ts"><code>playwright.config.ts</code></a></p>
+<table>
+<tr><th>Project</th><th>Runs</th><th>When</th></tr>
+<tr><td><code>setup</code></td><td><code>tests/setup</code></td><td>Before any browser project</td></tr>
+<tr><td><code>chromium</code></td><td><code>tests/ui</code></td><td>Always</td></tr>
+<tr><td><code>firefox</code>, <code>webkit</code></td><td><code>tests/ui</code></td><td><code>ALL_BROWSERS=1</code></td></tr>
+<tr><td><code>mobile-chrome</code></td><td><code>tests/ui</code></td><td><code>MOBILE=1</code></td></tr>
+<tr><td><code>api</code></td><td><code>tests/api</code></td><td>Always. No setup, no saved session.</td></tr>
+</table>
+
+<h2>Playwright starts the demo app for you</h2>
+<p>Playwright starts the todo site in <code>demo-app/</code> only when <code>BASE_URL</code>, the address of the app under test, is local.</p>
+<pre data-src="playwright.config.ts"><code>  webServer: env.isLocal ? demoServer() : undefined,</code></pre>
+<p class="note">Source: <a href="../../../playwright.config.ts"><code>playwright.config.ts</code></a></p>
+
+<h2>Setup logs in once and saves the session</h2>
+<p><b>Storage state</b> is the browser's cookies and local storage, saved to a file.</p>
+<pre data-src="tests/setup/auth.setup.ts"><code>setup('authenticate', async ({ loginPage, page }) =&gt; {
+  const { username, password } = credentials();
+  await loginPage.goto();
+  await loginPage.login(username, password);
+  await expect(page).toHaveURL(/\/todos$/);
+  await page.context().storageState({ path: STORAGE_STATE });</code></pre>
+<p class="note">Source: <a href="../../../tests/setup/auth.setup.ts"><code>tests/setup/auth.setup.ts</code></a></p>
+<p>The login comes from <code>APP_USERNAME</code> and <code>APP_PASSWORD</code>. A local target falls back to the demo account.</p>
+<pre data-src="src/config/env.ts"><code>  const username = process.env.APP_USERNAME || (env.isLocal ? 'demo' : '');
+  const password = process.env.APP_PASSWORD || (env.isLocal ? 'demo123' : '');</code></pre>
+<p class="note">Source: <a href="../../../src/config/env.ts"><code>src/config/env.ts</code></a></p>
+
+<h2>A test asks for fixtures by name</h2>
+<p>A <b>fixture</b> is an object Playwright builds for one test. Name it in the braces to get it.</p>
+<pre data-src="tests/ui/todo.spec.ts"><code>test('adds a todo', { tag: '@smoke' }, async ({ todoPage, newTodo }) =&gt; {
+  const { title } = newTodo();
+  await todoPage.addTodo(title);
+  await expect(todoPage.item(title)).toBeVisible();
+  await expect(todoPage.toast.message).toHaveText('Todo added');
+});</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/todo.spec.ts"><code>tests/ui/todo.spec.ts</code></a></p>
+<p>This line opens the page before each test:</p>
+<pre data-src="tests/ui/todo.spec.ts"><code>test.beforeEach(({ todoPage }) =&gt; todoPage.goto());</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/todo.spec.ts"><code>tests/ui/todo.spec.ts</code></a></p>
+<p>Run it yourself:</p>
+<pre><code>npm ci
+npx playwright install chromium
+npx playwright test todo.spec --project=chromium</code></pre>
+
+<h2>Check yourself</h2>
+<p>Answer from memory first, then click.</p>
+
+<div class="q" data-correct="1" data-why="Browser projects load the file that setup saves.">
+<p>Why is a new browser test already logged in?</p>
+<button>The demo server skips the login check</button>
+<button>It loads the saved session</button>
+<button>Each test types the password first</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="2" data-why="webServer is set only for a local target.">
+<p>When does Playwright start the demo app?</p>
+<button>Every time, for any target</button>
+<button>Only on CI</button>
+<button>Only when BASE_URL is local</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="0" data-why="The api project has no storageState.">
+<p>Which project never loads the saved session?</p>
+<button>The api project</button>
+<button>The chromium project</button>
+<button>The mobile-chrome project</button>
+<div class="fb"></div></div>
+
+<p class="score" id="score"></p>
+
+<h2>Read next</h2>
+<p><a href="0002-page-objects-and-locators.html">Lesson 2: page objects and locators</a>.</p>
+
+<footer>If a line of code does not match this page, the code wins.<br>
+More: <a href="https://playwright.dev/docs/intro">Playwright docs</a>, <a href="https://github.com/dequelabs/axe-core">axe-core</a>.</footer>
+</main>
+<script src="../assets/quiz.js"></script>
+</body></html>

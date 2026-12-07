@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 2: Page objects and locators</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<header class="course">
+<p class="kicker">automate-test-kit, lesson 2 of 5</p>
+<nav aria-label="Course">
+<ul>
+<li><a href="0001-how-one-test-runs.html">1. How one test runs</a></li>
+<li><a href="0002-page-objects-and-locators.html" aria-current="page">2. Page objects and locators</a></li>
+<li><a href="0003-fixtures-and-parallel-safety.html">3. Fixtures and parallel safety</a></li>
+<li><a href="0004-api-accessibility-visual.html">4. API, accessibility and visual tests</a></li>
+<li><a href="0005-your-own-app.html">5. Point it at your own app</a></li>
+<li><a href="../reference/playwright-and-typescript.html">Playwright and TypeScript</a></li>
+<li><a href="../reference/glossary.html">Glossary</a></li>
+</ul>
+</nav>
+</header>
+<h1>Page objects and locators</h1>
+<p class="lede">Win for this lesson: you can add a page action without putting a selector or a sleep in a test.</p>
+
+
+<h2>Tests call actions, page objects find elements</h2>
+<p>A <b>page object</b> is a class that holds what one page can do. A <b>locator</b> is a description of how to find an element. A page change means one fix.</p>
+<figure class="diagram">
+<svg viewBox="0 0 520 128" role="img" aria-labelledby="l2-title l2-desc">
+<title id="l2-title">Who knows what</title>
+<desc id="l2-desc">The test calls actions on the page object. The page object holds locators. The locators find elements in the browser page.</desc>
+<defs><marker id="l2-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="dg-head" d="M0 0 L8 4 L0 8 z"/></marker></defs>
+<rect class="dg-box" x="8" y="40" width="120" height="36"/><text class="dg-name" x="68" y="63" text-anchor="middle">test</text>
+<rect class="dg-key" x="200" y="40" width="130" height="36"/><text class="dg-name" x="265" y="63" text-anchor="middle">page object</text>
+<rect class="dg-box" x="402" y="40" width="110" height="36"/><text class="dg-name" x="457" y="63" text-anchor="middle">page</text>
+<path class="dg-line" d="M128 58 H199" marker-end="url(#l2-arrow)"/>
+<path class="dg-line" d="M330 58 H401" marker-end="url(#l2-arrow)"/>
+<text class="dg-label" x="164" y="30" text-anchor="middle">actions</text>
+<text class="dg-label" x="366" y="30" text-anchor="middle">locators</text>
+<text class="dg-label" x="164" y="104" text-anchor="middle">addTodo(title)</text>
+<text class="dg-label" x="366" y="104" text-anchor="middle">getByRole(...)</text>
+</svg>
+</figure>
+<pre data-src="src/pages/TodoPage.ts"><code>  async addTodo(title: string): Promise&lt;void&gt; {
+    await this.page.getByLabel('New todo').fill(title);
+    await this.page.getByRole('button', { name: 'Add' }).click();
+  }</code></pre>
+<p class="note">Source: <a href="../../../src/pages/TodoPage.ts"><code>src/pages/TodoPage.ts</code></a></p>
+
+<h2>Locators describe what a user sees</h2>
+<p>These locators use roles, labels and test ids. A <b>role</b> is what an element is, such as button or checkbox.</p>
+<table>
+<tr><th>Locator</th><th>Finds by</th></tr>
+<tr><td><code>getByRole</code></td><td>Role, often with its visible name</td></tr>
+<tr><td><code>getByLabel</code></td><td>The label of a form field</td></tr>
+<tr><td><code>getByTestId</code></td><td>The <code>data-testid</code> attribute</td></tr>
+</table>
+<p>Narrow a locator to reach one row, then one element inside it.</p>
+<pre data-src="src/pages/TodoPage.ts"><code>  item(title: string): Locator {
+    return this.page.getByTestId('todo-item').filter({ hasText: title });
+  }
+
+  checkbox(title: string): Locator {
+    return this.item(title).getByRole('checkbox');
+  }</code></pre>
+<p class="note">Source: <a href="../../../src/pages/TodoPage.ts"><code>src/pages/TodoPage.ts</code></a></p>
+<p>One test narrows a locator itself, to check that no image appears inside an item.</p>
+<pre data-src="tests/ui/todo.spec.ts"><code>    await expect(todoPage.item(title).getByRole('img')).toHaveCount(0);</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/todo.spec.ts"><code>tests/ui/todo.spec.ts</code></a></p>
+
+<h2>Shared parts become components</h2>
+<p>A <b>component</b> is a page object for a part that several pages share. <code>TodoPage</code> holds a <code>NavBar</code> and a <code>Toast</code>, the status message at the bottom.</p>
+<pre data-src="src/components/NavBar.ts"><code>  constructor(page: Page) {
+    this.root = page.getByRole('navigation', { name: 'Main' });
+  }</code></pre>
+<p class="note">Source: <a href="../../../src/components/NavBar.ts"><code>src/components/NavBar.ts</code></a></p>
+<p><code>BasePage</code> gives every page <code>goto()</code> and <code>heading</code>. A page sets its <code>path</code>:</p>
+<pre data-src="src/pages/LoginPage.ts"><code>export class LoginPage extends BasePage {
+  protected readonly path = '/login';</code></pre>
+<p class="note">Source: <a href="../../../src/pages/LoginPage.ts"><code>src/pages/LoginPage.ts</code></a></p>
+
+<h2>Auto-waiting replaces sleeps</h2>
+<p><b>Auto-waiting</b> means an action waits until its element is ready. The demo app disables Add until the list loads, and <code>click()</code> waits for that.</p>
+<pre data-src="demo-app/public/app.js"><code>  // Add stays disabled until the list has loaded, so a new todo cannot be shown twice.</code></pre>
+<p class="note">Source: <a href="../../../demo-app/public/app.js"><code>demo-app/public/app.js</code></a></p>
+<p>Assertions on a locator also retry. Do not add a fixed sleep.</p>
+<table>
+<tr><th>What waits</th><th>Limit in this repo</th></tr>
+<tr><td>Action such as <code>click</code> or <code>fill</code></td><td>10 seconds</td></tr>
+<tr><td>Page load from <code>goto</code></td><td>15 seconds</td></tr>
+<tr><td><code>expect(locator)</code></td><td>5 seconds</td></tr>
+<tr><td>Whole test</td><td>30 seconds</td></tr>
+</table>
+
+<h2>Poll when the check is not on the page</h2>
+<p>A plain value is checked once. A ticked box shows before the server saves it, so this test polls the API before it reloads.</p>
+<pre data-src="tests/ui/todo.spec.ts"><code>  await todoPage.completeTodo(title);
+  await pollUntil(async () =&gt; (await api.findTodo(title))?.done, 'todo saved as done').toBe(true);
+  await todoPage.page.reload();</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/todo.spec.ts"><code>tests/ui/todo.spec.ts</code></a></p>
+
+<h2>Check yourself</h2>
+<p>Answer from memory first, then click.</p>
+
+<div class="q" data-correct="2" data-why="The label lives in one place.">
+<p>The New todo label is renamed. What do you edit?</p>
+<button>Every spec that adds a todo</button>
+<button>The Playwright config and its projects</button>
+<button>The TodoPage class, in one method</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="0" data-why="click waits for the element to be enabled.">
+<p>Add is still disabled when the test clicks it. What happens?</p>
+<button>The click waits for the button</button>
+<button>The click is silently lost</button>
+<button>The test fails at once</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="1" data-why="pollUntil reruns a function until it matches.">
+<p>How do you wait for a value that only the API can show?</p>
+<button>Sleep, then read it once</button>
+<button>Poll it with pollUntil</button>
+<button>Reload the page in a loop</button>
+<div class="fb"></div></div>
+
+<p class="score" id="score"></p>
+
+<h2>Read next</h2>
+<p><a href="0003-fixtures-and-parallel-safety.html">Lesson 3: fixtures and parallel safety</a>.</p>
+
+<footer>If a line of code does not match this page, the code wins.<br>
+More: <a href="https://playwright.dev/docs/intro">Playwright docs</a>, <a href="https://github.com/dequelabs/axe-core">axe-core</a>.</footer>
+</main>
+<script src="../assets/quiz.js"></script>
+</body></html>

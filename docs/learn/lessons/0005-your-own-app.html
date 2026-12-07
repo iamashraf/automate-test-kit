@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 5: Point it at your own app</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<header class="course">
+<p class="kicker">automate-test-kit, lesson 5 of 5</p>
+<nav aria-label="Course">
+<ul>
+<li><a href="0001-how-one-test-runs.html">1. How one test runs</a></li>
+<li><a href="0002-page-objects-and-locators.html">2. Page objects and locators</a></li>
+<li><a href="0003-fixtures-and-parallel-safety.html">3. Fixtures and parallel safety</a></li>
+<li><a href="0004-api-accessibility-visual.html">4. API, accessibility and visual tests</a></li>
+<li><a href="0005-your-own-app.html" aria-current="page">5. Point it at your own app</a></li>
+<li><a href="../reference/playwright-and-typescript.html">Playwright and TypeScript</a></li>
+<li><a href="../reference/glossary.html">Glossary</a></li>
+</ul>
+</nav>
+</header>
+<h1>Point it at your own app</h1>
+<p class="lede">Win for this lesson: you can move this kit to your app and find out why a test failed.</p>
+
+
+<h2>Keep the frame, replace the demo parts</h2>
+<figure class="diagram">
+<svg viewBox="0 0 520 176" role="img" aria-labelledby="l5-title l5-desc">
+<title id="l5-title">What stays and what changes</title>
+<desc id="l5-desc">Keep the config, the environment settings, BasePage, the fixture pattern and the utilities. Replace the page objects, components, API client, test data, tests, baselines and the demo app.</desc>
+<defs><marker id="l5-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="dg-head" d="M0 0 L8 4 L0 8 z"/></marker></defs>
+<text class="dg-lane" x="120" y="20" text-anchor="middle">Keep</text>
+<text class="dg-lane" x="400" y="20" text-anchor="middle">Replace</text>
+<line class="dg-split" x1="260" y1="8" x2="260" y2="168"/>
+<rect class="dg-box" x="20" y="36" width="200" height="36"/><text class="dg-name" x="120" y="59" text-anchor="middle">config</text>
+<rect class="dg-box" x="20" y="84" width="200" height="36"/><text class="dg-name" x="120" y="107" text-anchor="middle">BasePage, utils</text>
+<rect class="dg-box" x="20" y="132" width="200" height="36"/><text class="dg-name" x="120" y="155" text-anchor="middle">fixture pattern</text>
+<rect class="dg-key" x="300" y="36" width="200" height="36"/><text class="dg-name" x="400" y="59" text-anchor="middle">pages, API</text>
+<rect class="dg-key" x="300" y="84" width="200" height="36"/><text class="dg-name" x="400" y="107" text-anchor="middle">tests, data</text>
+<rect class="dg-key" x="300" y="132" width="200" height="36"/><text class="dg-name" x="400" y="155" text-anchor="middle">demo app</text>
+</svg>
+</figure>
+<table>
+<tr><th>Path</th><th>What to do</th></tr>
+<tr><td><code>playwright.config.ts</code></td><td>Keep. Change or remove <code>webServer</code>.</td></tr>
+<tr><td><code>src/config</code>, <code>src/utils</code></td><td>Keep.</td></tr>
+<tr><td><code>src/pages</code>, <code>src/components</code></td><td>Keep <code>BasePage</code>. Write your own pages and parts.</td></tr>
+<tr><td><code>src/api</code>, <code>src/data</code>, <code>src/fixtures</code></td><td>Keep the pattern. Use your paths and your data.</td></tr>
+<tr><td><code>tests</code></td><td>Rewrite. Delete the demo baselines.</td></tr>
+<tr><td><code>demo-app</code></td><td>Delete, together with <code>demoServer()</code>.</td></tr>
+</table>
+<p>Demo only: toast texts, <code>/todos</code> URL checks, the Clear completed <code>fixme</code> and login cases like this one.</p>
+<pre data-src="tests/ui/login.spec.ts"><code>  { name: 'wrong password', username: 'demo', password: 'nope', error: 'Invalid' },</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/login.spec.ts"><code>tests/ui/login.spec.ts</code></a></p>
+
+<h2>Set the target with variables</h2>
+<p>Copy <code>.env.example</code> to <code>.env</code>, or set variables in the shell.</p>
+<table>
+<tr><th>Variable</th><th>Meaning</th></tr>
+<tr><td><code>BASE_URL</code></td><td>The web app under test</td></tr>
+<tr><td><code>API_URL</code></td><td>API root. Defaults to <code>BASE_URL</code>.</td></tr>
+<tr><td><code>APP_USERNAME</code>, <code>APP_PASSWORD</code></td><td>Login. Required when the target is not local.</td></tr>
+</table>
+<p>If your app runs locally, start it first. Otherwise Playwright starts the demo app on that port.</p>
+<pre data-src="playwright.config.ts"><code>    reuseExistingServer: !env.ci,</code></pre>
+<p class="note">Source: <a href="../../../playwright.config.ts"><code>playwright.config.ts</code></a></p>
+<p>The tests create and delete data. Never point them at production.</p>
+
+<h2>Record a trace to see what happened</h2>
+<p>A <b>trace</b> records each action, page snapshot and network call. This config records one only on the first retry.</p>
+<pre data-src="playwright.config.ts"><code>  retries: env.ci ? 2 : 0,</code></pre>
+<p class="note">Source: <a href="../../../playwright.config.ts"><code>playwright.config.ts</code></a></p>
+<pre data-src="playwright.config.ts"><code>    trace: 'on-first-retry',</code></pre>
+<p class="note">Source: <a href="../../../playwright.config.ts"><code>playwright.config.ts</code></a></p>
+<p>Local runs never retry. Turn tracing on yourself.</p>
+<pre><code>npx playwright test todo --trace on
+npx playwright show-trace &lt;path to trace.zip&gt;</code></pre>
+<p>Look for <code>trace.zip</code> under <code>test-results/</code>. Traces can hold passwords and session cookies, so use a test account and do not share them.</p>
+<table>
+<tr><th>Tool</th><th>Command</th></tr>
+<tr><td>UI mode, run and watch tests</td><td><code>npx playwright test --ui</code></td></tr>
+<tr><td>Inspector, step through a test</td><td><code>npx playwright test todo --debug</code></td></tr>
+</table>
+
+<h2>CI runs only when you start it</h2>
+<p><b>CI</b> runs the tests on a server. A push does not start this GitHub Actions workflow.</p>
+<pre data-src=".github/workflows/playwright.yml"><code>on:
+  workflow_dispatch: # manual runs only</code></pre>
+<p class="note">Source: <a href="../../../.github/workflows/playwright.yml"><code>.github/workflows/playwright.yml</code></a></p>
+<pre><code>gh workflow run playwright.yml</code></pre>
+<p>The workflow passes no variables, so it tests the demo app. To test yours, add <code>BASE_URL</code> and pass the login from repository secrets.</p>
+
+<h2>Check yourself</h2>
+<p>Answer from memory first, then click.</p>
+
+<div class="q" data-correct="1" data-why="retries is 0 outside CI.">
+<p>A test fails on your machine. Why is there no trace?</p>
+<button>Traces can be recorded only on a CI server</button>
+<button>Local runs have no retry to record one on</button>
+<button>The trace is deleted when the test run ends</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="0" data-why="The login is read only when a test needs it. The error says to set APP_USERNAME and APP_PASSWORD.">
+<p>BASE_URL is remote and APP_PASSWORD is unset. What do tests that log in do?</p>
+<button>Fail and name the variables</button>
+<button>Use the demo account</button>
+<button>Run signed out</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="2" data-why="The only trigger is workflow_dispatch.">
+<p>What starts the CI workflow?</p>
+<button>Every push</button>
+<button>Every pull request</button>
+<button>You start it by hand</button>
+<div class="fb"></div></div>
+
+<p class="score" id="score"></p>
+
+<h2>Read next</h2>
+<p>Look up words in the <a href="../reference/glossary.html">glossary</a>.</p>
+
+<footer>If a line of code does not match this page, the code wins.<br>
+More: <a href="https://playwright.dev/docs/intro">Playwright docs</a>, <a href="https://github.com/dequelabs/axe-core">axe-core</a>.</footer>
+</main>
+<script src="../assets/quiz.js"></script>
+</body></html>

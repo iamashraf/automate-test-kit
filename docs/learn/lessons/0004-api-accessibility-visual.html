@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 4: API, accessibility and visual tests</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<header class="course">
+<p class="kicker">automate-test-kit, lesson 4 of 5</p>
+<nav aria-label="Course">
+<ul>
+<li><a href="0001-how-one-test-runs.html">1. How one test runs</a></li>
+<li><a href="0002-page-objects-and-locators.html">2. Page objects and locators</a></li>
+<li><a href="0003-fixtures-and-parallel-safety.html">3. Fixtures and parallel safety</a></li>
+<li><a href="0004-api-accessibility-visual.html" aria-current="page">4. API, accessibility and visual tests</a></li>
+<li><a href="0005-your-own-app.html">5. Point it at your own app</a></li>
+<li><a href="../reference/playwright-and-typescript.html">Playwright and TypeScript</a></li>
+<li><a href="../reference/glossary.html">Glossary</a></li>
+</ul>
+</nav>
+</header>
+<h1>API, accessibility and visual tests</h1>
+<p class="lede">Win for this lesson: you can pick the right kind of check and know why a snapshot fails on another machine.</p>
+
+
+<h2>Set up by API, verify in the UI</h2>
+<p>Creating data through the <b>API</b>, the server's HTTP interface, skips the clicks.</p>
+<figure class="diagram">
+<svg viewBox="0 0 520 128" role="img" aria-labelledby="l4-title l4-desc">
+<title id="l4-title">Set up by API, check in the browser</title>
+<desc id="l4-desc">The test creates a todo through the API. The browser page then loads it from the same server, and the test checks it is visible.</desc>
+<defs><marker id="l4-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="dg-head" d="M0 0 L8 4 L0 8 z"/></marker></defs>
+<rect class="dg-box" x="8" y="40" width="110" height="36"/><text class="dg-name" x="63" y="63" text-anchor="middle">test</text>
+<rect class="dg-key" x="200" y="40" width="130" height="36"/><text class="dg-name" x="265" y="63" text-anchor="middle">server</text>
+<rect class="dg-box" x="412" y="40" width="100" height="36"/><text class="dg-name" x="462" y="63" text-anchor="middle">browser</text>
+<path class="dg-line" d="M118 58 H199" marker-end="url(#l4-arrow)"/>
+<path class="dg-line" d="M330 58 H411" marker-end="url(#l4-arrow)"/>
+<text class="dg-label" x="159" y="30" text-anchor="middle">1. create</text>
+<text class="dg-label" x="371" y="30" text-anchor="middle">2. load</text>
+<path class="dg-line" d="M462 76 V108 H64 V77" marker-end="url(#l4-arrow)"/>
+<text class="dg-label" x="263" y="100" text-anchor="middle">3. expect it to be visible</text>
+</svg>
+</figure>
+<pre data-src="tests/ui/api-setup.spec.ts"><code>    const todo = newTodo('from api');
+    await expect(await api.createTodo(todo)).toBeOK();
+    await todoPage.goto();
+    await expect(todoPage.item(todo.title)).toBeVisible();</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/api-setup.spec.ts"><code>tests/ui/api-setup.spec.ts</code></a></p>
+
+<h2>API tests need no browser</h2>
+<p>The <code>api</code> fixture is an <code>ApiClient</code> that has already logged in.</p>
+<pre data-src="tests/api/todos.spec.ts"><code>test('empty title is rejected', { tag: '@regression' }, async ({ api }) =&gt; {
+  expect((await api.createTodo({ title: '   ' })).status()).toBe(400);
+});</code></pre>
+<p class="note">Source: <a href="../../../tests/api/todos.spec.ts"><code>tests/api/todos.spec.ts</code></a></p>
+<p>The paths, status codes and the hardcoded <code>'demo'</code> user in <code>auth.spec.ts</code> belong to the demo app.</p>
+<pre><code>npm run test:api</code></pre>
+
+<h2>axe finds accessibility faults</h2>
+<p><b>axe</b> is a library that scans a page for accessibility rule breaks. The rules come from <b>WCAG</b>, the web accessibility standard.</p>
+<pre data-src="src/utils/a11y.ts"><code>  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(violations).toEqual([]);</code></pre>
+<p class="note">Source: <a href="../../../src/utils/a11y.ts"><code>src/utils/a11y.ts</code></a></p>
+<p>Scan after the content is on the page. A scan does not wait for it.</p>
+<pre data-src="tests/ui/accessibility.spec.ts"><code>    await expect(todoPage.item(todo.title)).toBeVisible();
+    await expectNoA11yViolations(page);</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/accessibility.spec.ts"><code>tests/ui/accessibility.spec.ts</code></a></p>
+<p>An automatic scan finds only some faults. Keyboard and screen reader checks stay manual.</p>
+
+<h2>Visual tests compare with a saved picture</h2>
+<p>A <b>baseline</b> is the saved screenshot that new runs are compared with. This repo covers only the login page, which no other test can change.</p>
+<pre data-src="tests/ui/visual.spec.ts"><code>  await expect(page).toHaveScreenshot('login.png', { fullPage: true });</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/visual.spec.ts"><code>tests/ui/visual.spec.ts</code></a></p>
+
+<h2>Baselines are specific to platform and project</h2>
+<p>Systems render differently. The file name carries the project and the platform, such as <code>login-chromium-darwin.png</code>.</p>
+<table>
+<tr><th>Project</th><th>macOS</th><th>Linux</th></tr>
+<tr><td><code>chromium</code></td><td>Committed</td><td>Committed</td></tr>
+<tr><td><code>mobile-chrome</code></td><td>Committed</td><td>None</td></tr>
+<tr><td><code>firefox</code>, <code>webkit</code></td><td>None</td><td>None</td></tr>
+</table>
+<p>After an intended UI change, recreate the baseline and look at it.</p>
+<pre><code>npx playwright test visual --update-snapshots</code></pre>
+<p>This updates your platform only. The <a href="../../../README.md#visual-snapshots">README</a> shows the Docker command for Linux.</p>
+
+<h2>Check yourself</h2>
+<p>Answer from memory first, then click.</p>
+
+<div class="q" data-correct="2" data-why="The test is about showing the todo, not adding it.">
+<p>Why create the todo through the API here?</p>
+<button>The page has no add form</button>
+<button>Playwright cannot type there</button>
+<button>It skips unrelated clicks</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="1" data-why="A scan reads the page as it is at that moment.">
+<p>Why wait for the todo before the axe scan?</p>
+<button>axe can only run once on each browser page</button>
+<button>The scan checks the page as it is right then</button>
+<button>The assertion turns on the WCAG rule tags</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="0" data-why="Each platform has its own file.">
+<p>A snapshot passes on macOS. What about Linux?</p>
+<button>Linux compares with its own separate file</button>
+<button>Linux reuses the macOS file without change</button>
+<button>Linux skips every test that takes pictures</button>
+<div class="fb"></div></div>
+
+<p class="score" id="score"></p>
+
+<h2>Read next</h2>
+<p><a href="0005-your-own-app.html">Lesson 5: point it at your own app</a>.</p>
+
+<footer>If a line of code does not match this page, the code wins.<br>
+More: <a href="https://playwright.dev/docs/intro">Playwright docs</a>, <a href="https://github.com/dequelabs/axe-core">axe-core</a>.</footer>
+</main>
+<script src="../assets/quiz.js"></script>
+</body></html>

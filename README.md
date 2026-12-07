@@ -21,6 +21,8 @@ npm test
 | `npm run report`             | Opens the HTML report from CI mode |
 | `npm run lint` / `typecheck` | ESLint, Prettier, TypeScript       |
 
+New to Playwright? Take the [short course](docs/learn/README.md).
+
 ## Point it at a different site
 
 Copy `.env.example` to `.env`, or set variables in the shell.
@@ -113,6 +115,7 @@ Traces and reports can contain credentials and session cookies. Use a test accou
 
 ```
 demo-app/      demo web app and REST API (local only)
+docs/learn/    Playwright course for this repo
 src/config/    typed environment settings
 src/pages/     page objects
 src/components/ shared UI parts

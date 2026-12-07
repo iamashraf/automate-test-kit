@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playwright and TypeScript for this repo</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<header class="course">
+<p class="kicker">automate-test-kit, reference</p>
+<nav aria-label="Course">
+<ul>
+<li><a href="../lessons/0001-how-one-test-runs.html">1. How one test runs</a></li>
+<li><a href="../lessons/0002-page-objects-and-locators.html">2. Page objects and locators</a></li>
+<li><a href="../lessons/0003-fixtures-and-parallel-safety.html">3. Fixtures and parallel safety</a></li>
+<li><a href="../lessons/0004-api-accessibility-visual.html">4. API, accessibility and visual tests</a></li>
+<li><a href="../lessons/0005-your-own-app.html">5. Point it at your own app</a></li>
+<li><a href="playwright-and-typescript.html" aria-current="page">Playwright and TypeScript</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul>
+</nav>
+</header>
+<h1>Playwright and TypeScript for this repo</h1>
+<p class="lede"><b>TypeScript</b> is JavaScript with types.</p>
+
+<h2>TypeScript syntax</h2>
+<table>
+<tr><th>Construct</th><th>Means</th><th>Example</th></tr>
+<tr><td><code>async</code>, <code>await</code></td><td>The step takes time. <code>await</code> waits for it.</td><td><code>await loginPage.goto();</code><br><code>tests/setup/auth.setup.ts</code></td></tr>
+<tr><td><code>({ a, b })</code></td><td>Takes named fields out of an object.</td><td><code>const { username, password } = credentials();</code><br><code>tests/setup/auth.setup.ts</code></td></tr>
+<tr><td>Template string</td><td>Puts values inside text.</td><td><code>await this.request.get(`${this.apiUrl}/api/todos`);</code><br><code>src/api/ApiClient.ts</code></td></tr>
+<tr><td><code>interface</code></td><td>Names the fields of an object.</td><td><code>export interface NewTodo {</code><br><code>src/data/todo.ts</code></td></tr>
+<tr><td><code>readonly</code>, <code>protected</code></td><td>Cannot be reassigned. Visible only to the class and its subclasses.</td><td><code>protected readonly path = '/login';</code><br><code>src/pages/LoginPage.ts</code></td></tr>
+<tr><td><code>extends</code>, <code>super</code></td><td>Builds a class on another and runs its constructor.</td><td><code>export class TodoPage extends BasePage {</code><br><code>src/pages/TodoPage.ts</code></td></tr>
+<tr><td><code>?.</code></td><td>Gives <code>undefined</code> instead of failing on a missing object.</td><td><code>(await api.findTodo(title))?.done</code><br><code>tests/ui/todo.spec.ts</code></td></tr>
+<tr><td><code>||</code> default</td><td>Uses the right side when the left is empty.</td><td><code>const value = process.env[name] || fallback;</code><br><code>src/config/env.ts</code></td></tr>
+</table>
+
+<h2>Tests</h2>
+<table>
+<tr><th>Construct</th><th>Means</th><th>Example</th></tr>
+<tr><td><code>test</code></td><td>Declares one test.</td><td><code>test('login page looks the same', { tag: '@regression' }, async ({ loginPage, page }) =&gt; {</code><br><code>tests/ui/visual.spec.ts</code></td></tr>
+<tr><td>Tag</td><td>A label you filter by with <code>--grep</code>.</td><td><code>{ tag: '@smoke' }</code><br><code>tests/ui/todo.spec.ts</code></td></tr>
+<tr><td><code>test.describe</code></td><td>Groups tests.</td><td><code>test.describe('signed out', () =&gt; {</code><br><code>tests/ui/accessibility.spec.ts</code></td></tr>
+<tr><td><code>test.use</code></td><td>Changes settings for a file or group.</td><td><code>test.use({ storageState: { cookies: [], origins: [] } });</code><br><code>tests/ui/login.spec.ts</code></td></tr>
+<tr><td><code>test.beforeEach</code></td><td>Runs before each test.</td><td><code>test.beforeEach(({ todoPage }) =&gt; todoPage.goto());</code><br><code>tests/ui/todo.spec.ts</code></td></tr>
+<tr><td>Loop of tests</td><td>One test per row of data.</td><td><code>for (const { name, username, password, error } of rejected) {</code><br><code>tests/ui/login.spec.ts</code></td></tr>
+<tr><td><code>test.fixme</code></td><td>Skips a test that cannot pass yet.</td><td><code>test.fixme('clears all completed todos', async ({ todoPage, newTodo }) =&gt; {</code><br><code>tests/ui/todo.spec.ts</code></td></tr>
+</table>
+
+<h2>Assertions</h2>
+<p>Locator and page assertions retry. Value assertions check once.</p>
+<table>
+<tr><th>Construct</th><th>Means</th><th>Example</th></tr>
+<tr><td><code>toBeVisible</code></td><td>The element shows.</td><td><code>await expect(loginPage.heading).toBeVisible();</code><br><code>tests/ui/visual.spec.ts</code></td></tr>
+<tr><td><code>toHaveText</code>, <code>toContainText</code></td><td>Full text, or part of it.</td><td><code>await expect(loginPage.error).toContainText(error);</code><br><code>tests/ui/login.spec.ts</code></td></tr>
+<tr><td><code>toHaveCount</code></td><td>Number of matches.</td><td><code>await expect(todoPage.item(title)).toHaveCount(0);</code><br><code>tests/ui/todo.spec.ts</code></td></tr>
+<tr><td><code>toHaveURL</code></td><td>The page address.</td><td><code>await expect(page).toHaveURL(/\/login$/);</code><br><code>tests/ui/login.spec.ts</code></td></tr>
+<tr><td><code>toBeOK</code></td><td>The response status is 200 to 299.</td><td><code>await expect(response).toBeOK();</code><br><code>src/api/ApiClient.ts</code></td></tr>
+<tr><td><code>toBe</code>, <code>toEqual</code></td><td>Compares a value.</td><td><code>expect(response.status()).toBe(401);</code><br><code>tests/api/auth.spec.ts</code></td></tr>
+<tr><td><code>expect.any</code></td><td>Any value of that type.</td><td><code>expect(await response.json()).toEqual({ token: expect.any(String) });</code><br><code>tests/api/auth.spec.ts</code></td></tr>
+</table>
+
+<h2>Built-in fixtures</h2>
+<table>
+<tr><th>Fixture</th><th>Is</th></tr>
+<tr><td><code>page</code></td><td>One browser tab, new for each test.</td></tr>
+<tr><td><code>request</code></td><td>An HTTP client without a browser tab.</td></tr>
+</table>
+
+<footer>If a line of code does not match this page, the code wins.<br>
+More: <a href="https://playwright.dev/docs/intro">Playwright docs</a>, <a href="https://github.com/dequelabs/axe-core">axe-core</a>.</footer>
+</main>
+</body></html>

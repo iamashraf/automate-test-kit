@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 3: Fixtures and parallel safety</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body><main>
+<header class="course">
+<p class="kicker">automate-test-kit, lesson 3 of 5</p>
+<nav aria-label="Course">
+<ul>
+<li><a href="0001-how-one-test-runs.html">1. How one test runs</a></li>
+<li><a href="0002-page-objects-and-locators.html">2. Page objects and locators</a></li>
+<li><a href="0003-fixtures-and-parallel-safety.html" aria-current="page">3. Fixtures and parallel safety</a></li>
+<li><a href="0004-api-accessibility-visual.html">4. API, accessibility and visual tests</a></li>
+<li><a href="0005-your-own-app.html">5. Point it at your own app</a></li>
+<li><a href="../reference/playwright-and-typescript.html">Playwright and TypeScript</a></li>
+<li><a href="../reference/glossary.html">Glossary</a></li>
+</ul>
+</nav>
+</header>
+<h1>Fixtures and parallel safety</h1>
+<p class="lede">Win for this lesson: you can write a test that passes while other tests change the same data.</p>
+
+
+<h2>Tests run at the same time against one list</h2>
+<p>A <b>worker</b> is a process that runs tests. Several workers run at once, and the demo server keeps one todo list for all of them.</p>
+<pre data-src="playwright.config.ts"><code>  fullyParallel: true,</code></pre>
+<p class="note">Source: <a href="../../../playwright.config.ts"><code>playwright.config.ts</code></a></p>
+<figure class="diagram">
+<svg viewBox="0 0 520 168" role="img" aria-labelledby="l3-title l3-desc">
+<title id="l3-title">Two workers share one list</title>
+<desc id="l3-desc">Worker 1 and worker 2 both read and write the single todo list on the server. Each one deletes only the titles it created.</desc>
+<defs><marker id="l3-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="dg-head" d="M0 0 L8 4 L0 8 z"/></marker></defs>
+<rect class="dg-box" x="20" y="8" width="160" height="36"/><text class="dg-name" x="100" y="31" text-anchor="middle">worker 1</text>
+<rect class="dg-box" x="340" y="8" width="160" height="36"/><text class="dg-name" x="420" y="31" text-anchor="middle">worker 2</text>
+<rect class="dg-key" x="160" y="120" width="200" height="36"/><text class="dg-name" x="260" y="143" text-anchor="middle">one todo list</text>
+<path class="dg-line" d="M100 44 V138 H159" marker-end="url(#l3-arrow)"/>
+<path class="dg-line" d="M420 44 V138 H361" marker-end="url(#l3-arrow)"/>
+<text class="dg-label" x="110" y="78" text-anchor="start">adds and deletes</text>
+<text class="dg-label" x="110" y="94" text-anchor="start">its own titles</text>
+<text class="dg-label" x="410" y="78" text-anchor="end">adds and deletes</text>
+<text class="dg-label" x="410" y="94" text-anchor="end">its own titles</text>
+</svg>
+</figure>
+
+<h2>Fixtures add objects to test</h2>
+<p><code>src/fixtures</code> extends Playwright's <code>test</code>. Import <code>test</code> and <code>expect</code> from there, not from <code>@playwright/test</code>.</p>
+<pre data-src="src/fixtures/index.ts"><code>export const test = base.extend&lt;Fixtures&gt;({
+  loginPage: async ({ page }, use) =&gt; use(new LoginPage(page)),
+  todoPage: async ({ page }, use) =&gt; use(new TodoPage(page)),</code></pre>
+<p class="note">Source: <a href="../../../src/fixtures/index.ts"><code>src/fixtures/index.ts</code></a></p>
+<p>Code before <code>use</code> is setup. Code after it is cleanup, and it runs even when the test fails.</p>
+
+<h2>newTodo remembers titles and deletes them</h2>
+<p>Random characters make each title unique.</p>
+<pre data-src="src/data/todo.ts"><code>  return { title: `${prefix} ${randomUUID().slice(0, 13)}` };</code></pre>
+<p class="note">Source: <a href="../../../src/data/todo.ts"><code>src/data/todo.ts</code></a></p>
+<p>The <code>newTodo</code> fixture records every title it gives out. After the test, it deletes only those.</p>
+<pre data-src="src/fixtures/index.ts"><code>    for (const { id, title } of await api.listTodos()) {
+      if (!titles.has(title)) continue;
+      const response = await api.deleteTodo(id);</code></pre>
+<p class="note">Source: <a href="../../../src/fixtures/index.ts"><code>src/fixtures/index.ts</code></a></p>
+<p>Matching by title also covers todos added through the page. Register a new name too:</p>
+<pre data-src="tests/ui/todo.spec.ts"><code>  const renamed = newTodo('renamed').title;</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/todo.spec.ts"><code>tests/ui/todo.spec.ts</code></a></p>
+
+<h2>Assert on your own data only</h2>
+<table>
+<tr><th>Do</th><th>Do not</th></tr>
+<tr><td>Check that your title is visible</td><td>Count all items in the list</td></tr>
+<tr><td>Check that your title has count 0</td><td>Expect an empty list</td></tr>
+<tr><td>Delete what you created</td><td>Delete everything. The demo's <code>/api/reset</code> would wipe other tests' data.</td></tr>
+</table>
+
+<h2>Some tests need their own session</h2>
+<p>Logout ends the session on the server, which would log out every test that shares it. So the logout test logs in itself.</p>
+<pre data-src="tests/ui/navigation.spec.ts"><code>  // Own session: logging out must not end the shared one.
+  test.use({ storageState: { cookies: [], origins: [] } });</code></pre>
+<p class="note">Source: <a href="../../../tests/ui/navigation.spec.ts"><code>tests/ui/navigation.spec.ts</code></a></p>
+
+
+<h2>Check yourself</h2>
+<p>Answer from memory first, then click.</p>
+
+<div class="q" data-correct="1" data-why="A total count changes under you.">
+<p>Why not assert that the list has exactly one item?</p>
+<button>Locators cannot count items</button>
+<button>Other tests add to the same list</button>
+<button>The server limits the list size</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="2" data-why="It only knows the titles it handed out.">
+<p>Which todos does the newTodo cleanup delete?</p>
+<button>All todos in the list</button>
+<button>Only the todos marked done</button>
+<button>Only titles it gave this test</button>
+<div class="fb"></div></div>
+
+<div class="q" data-correct="0" data-why="The server removes the session that every other test shares.">
+<p>Why does the logout test log in by itself?</p>
+<button>Logout would end the session that others share</button>
+<button>The saved session cannot show the nav bar</button>
+<button>The setup project does not run for that file</button>
+<div class="fb"></div></div>
+
+<p class="score" id="score"></p>
+
+<h2>Read next</h2>
+<p><a href="0004-api-accessibility-visual.html">Lesson 4: API, accessibility and visual tests</a>.</p>
+
+<footer>If a line of code does not match this page, the code wins.<br>
+More: <a href="https://playwright.dev/docs/intro">Playwright docs</a>, <a href="https://github.com/dequelabs/axe-core">axe-core</a>.</footer>
+</main>
+<script src="../assets/quiz.js"></script>
+</body></html>
