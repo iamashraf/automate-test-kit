@@ -95,7 +95,7 @@ npx playwright test --grep-invert @regression
 
 ## Visual snapshots
 
-Baselines are specific to the platform and the project. Committed baselines: macOS (`darwin`) for `chromium` and `mobile-chrome`, and Linux for `chromium`. To recreate a Linux one with Docker:
+Baselines are specific to the platform and the project. Only macOS (`darwin`) baselines for `chromium` and `mobile-chrome` are committed, so the visual test fails on Linux until you add one. Create it with Docker and commit the PNG:
 
 ```sh
 docker run --rm --ipc=host --platform linux/amd64 -v "$PWD":/work -v /work/node_modules -w /work \
