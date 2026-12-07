@@ -1,4 +1,4 @@
-# playwright-framework
+# automate-test-kit
 
 A small Playwright and TypeScript framework for web UI and API tests. Point it at a web app through environment variables. A demo todo app is included, so it runs offline after install.
 
@@ -93,7 +93,7 @@ npx playwright test --grep-invert @regression
 
 ## Visual snapshots
 
-Baselines are specific to the platform and the project. Only macOS (`darwin`) baselines for `chromium` and `mobile-chrome` are committed, so the visual test fails on Linux CI until you add a Linux one. Create it with Docker and commit the PNG:
+Baselines are specific to the platform and the project. Committed baselines: macOS (`darwin`) for `chromium` and `mobile-chrome`, and Linux for `chromium`. To recreate a Linux one with Docker:
 
 ```sh
 docker run --rm --ipc=host --platform linux/amd64 -v "$PWD":/work -v /work/node_modules -w /work \
@@ -105,7 +105,7 @@ Firefox and WebKit need their own baselines too. After an intended UI change, up
 
 ## CI
 
-`.github/workflows/playwright.yml` runs the tests in Chromium on pushes to `main` and on pull requests. It uploads the HTML report and `test-results` (traces, videos, JUnit XML).
+`.github/workflows/playwright.yml` runs the tests in Chromium. It is manual only: start it from the Actions tab or with `gh workflow run playwright.yml`. It uploads the HTML report and `test-results` (traces, videos, JUnit XML).
 
 Traces and reports can contain credentials and session cookies. Use a test account for a real site, and pass it through repository secrets.
 

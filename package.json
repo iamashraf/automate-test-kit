@@ -1,5 +1,5 @@
 {
-  "name": "playwright-framework",
+  "name": "automate-test-kit",
   "version": "1.0.0",
   "description": "Small Playwright and TypeScript test framework for web UI and API tests, with an offline demo app.",
   "keywords": [
@@ -13,7 +13,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/iamashraf/playwright-framework.git"
+    "url": "git+https://github.com/iamashraf/automate-test-kit.git"
   },
   "private": true,
   "scripts": {
