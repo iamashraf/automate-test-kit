@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Log in</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Log in</h1>
+      <form id="login" novalidate>
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" />
+        <button>Log in</button>
+      </form>
+      <p id="error" role="alert"></p>
+    </main>
+  </body>
+</html>

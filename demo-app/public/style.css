@@ -1,0 +1,24 @@
+body {
+  font-family: Arial, sans-serif;
+  max-width: 32rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+nav,
+li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+li label,
+li input[aria-label] {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#login {
+  display: grid;
+  gap: 0.5rem;
+}
+#error {
+  color: #a30000;
+}

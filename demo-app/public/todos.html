@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Todos</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <nav aria-label="Main">
+      <a href="/todos">Todos</a>
+      <a href="/about">About</a>
+      <button type="button" id="logout">Log out</button>
+    </nav>
+    <main>
+      <h1>Todos</h1>
+      <form id="add">
+        <label for="title">New todo</label>
+        <input id="title" name="title" maxlength="200" required />
+        <button disabled>Add</button>
+      </form>
+      <ul id="todos" aria-label="Todo list"></ul>
+      <p id="toast" role="status"></p>
+    </main>
+  </body>
+</html>
